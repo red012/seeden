@@ -13,14 +13,13 @@
 </script>
 <style>
   /* SEEDEN glass system — 深緑ガラス質UI。後から差し替えやすいよう
-     質感は --glass-* と .bar の擬似要素（上端ハイライト＋光の反射）に集約。 */
+     質感は --glass-* と .bar の擬似要素（上端ハイライトのみ）に集約。光のスイープ演出は持たない。 */
   :root{
     --accent-1:#b7e33c; --accent-2:#3da35d; --accent-3:#1c6b3c;
     --grad:linear-gradient(120deg,#a8d92e 0%,#3da35d 55%,#1c6b3c 100%);
     --glass-blur:18px; --glass-sat:1.4;
     --glass-highlight:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.03) 38%,transparent 62%);
-    --glass-sheen:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.20) 47%,rgba(183,227,60,.13) 53%,transparent 70%);
-    --glass-ease:cubic-bezier(.34,1.35,.4,1);
+    --glass-ease:cubic-bezier(.25,.8,.35,1);
     --bar:linear-gradient(120deg,rgba(20,60,36,.92) 0%,rgba(10,34,20,.94) 70%);
     --bar-border:rgba(183,227,60,.28);
     --bar-text:#f4f9ee; --bar-dim:#a8c5ad;
@@ -53,7 +52,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{margin:0;font-family:var(--font);overflow:hidden;background:var(--canvas);color:var(--note-text);
-       transition:background-color .45s ease;
+       transition:background-color .25s ease;
        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
   button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
   button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent-1);outline-offset:2px}
@@ -61,18 +60,18 @@
 
   /* ---------- stage / infinite grid ---------- */
   #stage{position:fixed;inset:0;overflow:hidden;background-color:var(--canvas);touch-action:none;
-    transition:background-color .45s ease;
+    transition:background-color .25s ease;
     background-image:radial-gradient(circle,var(--dot) 1.4px,transparent 1.5px)}
   #mist{position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(ellipse 90% 55% at 50% -8%,var(--mist),transparent 70%);
-    transition:opacity .45s ease}
+    transition:opacity .25s ease}
   #stage.tool-pen,#stage.tool-eraser,#stage.tool-line,#stage.tool-arrow,#stage.tool-rect,#stage.tool-ellipse{cursor:crosshair}
   #stage.tool-hand{cursor:grab}
   #stage.panning{cursor:grabbing!important}
   #world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0}
   .item{position:absolute;user-select:none;-webkit-user-select:none}
-  .item-enter{animation:item-in .34s var(--glass-ease)}
-  @keyframes item-in{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
+  .item-enter{animation:item-in .18s ease}
+  @keyframes item-in{from{opacity:0}to{opacity:1}}
   /* 画像はそのまま貼る：角丸・影・背景なし（影があると透過部分から透けて
      矩形の境目が見えるため、box-shadowは付けない） */
   .item img{display:block;width:100%;height:100%;object-fit:fill;border-radius:0;pointer-events:none;
@@ -81,7 +80,7 @@
   .note{width:100%;height:100%;background:var(--note-bg);color:var(--note-text);
     border:1px solid var(--note-border);border-radius:18px;box-shadow:var(--note-shadow);
     padding:14px 16px;font-size:15px;line-height:1.65;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;
-    transition:background-color .45s ease,color .45s ease}
+    transition:background-color .25s ease,color .25s ease}
   .note::before{content:"";display:block;width:26px;height:4px;border-radius:2px;background:var(--grad);margin-bottom:9px}
   .note .link-host{font-weight:700;font-size:16px;color:var(--link)}
   .note .link-url{font-size:12.5px;opacity:.66;word-break:break-all}
@@ -95,16 +94,12 @@
   #sel .box{position:absolute;inset:0;border:2px solid var(--sel);border-radius:18px;
     box-shadow:0 0 0 4px rgba(163,230,53,.14),0 6px 24px rgba(20,80,40,.18)}
   #sel.square .box{border-radius:0} /* 画像は矩形のままなので選択枠も角丸にしない */
-  #sel.pop .box{animation:sel-in .3s var(--glass-ease)}
-  #sel.pop .handle{animation:handle-in .34s var(--glass-ease)}
-  @keyframes sel-in{from{opacity:0}to{opacity:1}}
-  @keyframes handle-in{from{scale:.4;opacity:0}to{scale:1;opacity:1}}
   .handle{position:absolute;width:16px;height:16px;border-radius:50%;
     background:#fff;border:2px solid var(--sel);box-shadow:0 2px 8px rgba(10,40,20,.30);
     pointer-events:auto;touch-action:none;display:grid;place-items:center;color:var(--sel);
-    transition:scale .16s ease,background-color .16s ease}
+    transition:background-color .16s ease}
   .handle::before{content:"";position:absolute;inset:-15px;border-radius:50%}
-  .handle:hover{scale:1.18;background:#f2fbe4}
+  .handle:hover{background:#f2fbe4}
   .handle svg{width:10px;height:10px;pointer-events:none}
   #h-resize{right:-8px;bottom:-8px;cursor:nwse-resize}
   #h-rotate{left:50%;top:-35px;margin-left:-8px;cursor:grab;width:18px;height:18px}
@@ -117,38 +112,23 @@
     color:var(--bar-text);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
     -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
     isolation:isolate;overflow:hidden;
-    transition:background-color .45s ease,border-color .45s ease}
+    transition:background-color .25s ease,border-color .25s ease}
   .bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
     background:var(--glass-highlight);z-index:0;clip-path:inset(0 round 999px)}
-  .bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background:var(--glass-sheen);transform:translateX(-130%) skewX(-12deg);opacity:0;z-index:0;
-    clip-path:inset(0 round 999px)}
-  .bar:hover::after,body.glass-sweep .bar::after{animation:glass-sheen .85s ease}
-  @keyframes glass-sheen{
-    0%{transform:translateX(-130%) skewX(-12deg);opacity:0}
-    25%{opacity:1}
-    100%{transform:translateX(130%) skewX(-12deg);opacity:0}}
   .bar>*{position:relative;z-index:1}
-  @keyframes bar-in-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-  @keyframes bar-in-right{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-  @keyframes bar-in-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  @keyframes toolbar-in{from{opacity:0;transform:translateY(calc(-50% - 14px))}to{opacity:1;transform:translateY(-50%)}}
 
   #header-left{position:fixed;top:max(12px,env(safe-area-inset-top,0px));left:12px;z-index:80;
-    display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px;
-    animation:bar-in-left .55s var(--glass-ease)}
+    display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px}
   #header-right{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:12px;z-index:80;
-    display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px;
-    animation:bar-in-right .55s var(--glass-ease)}
+    display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px}
   .logo-wrap{display:flex;align-items:center;padding:0 6px;flex:none}
   #logo{height:28px;width:auto;display:block}
   .vsep{width:1px;height:20px;background:var(--bar-divider);flex:none;margin:0 2px}
   .hbtn{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;
     justify-content:center;color:var(--bar-text);flex:none;
-    transition:background-color .18s ease,transform .18s ease,opacity .18s ease}
-  .hbtn:hover{background:var(--bar-hover);transform:translateY(-1px)}
-  .hbtn:active{transform:scale(.93)}
-  .hbtn:disabled{opacity:.30;cursor:default;background:none;transform:none}
+    transition:background-color .18s ease,opacity .18s ease}
+  .hbtn:hover{background:var(--bar-hover)}
+  .hbtn:disabled{opacity:.30;cursor:default;background:none}
   .hbtn svg{width:17px;height:17px;flex:none}
   .hbtn.active{background:var(--bar-hover);color:var(--accent-1)}
   #board-btn{width:auto;max-width:42vw;height:36px;padding:0 8px;border-radius:999px;gap:4px;
@@ -162,28 +142,25 @@
 
   /* theme toggle: sun / switch / moon */
   .theme-wrap{display:flex;align-items:center;gap:6px;padding:0 4px;flex:none}
-  .theme-wrap .t-ico{display:inline-flex;color:var(--bar-dim);transition:color .3s ease,transform .3s var(--glass-ease)}
+  .theme-wrap .t-ico{display:inline-flex;color:var(--bar-dim);transition:color .2s ease}
   .theme-wrap .t-ico svg{width:15px;height:15px}
-  html[data-theme="light"] .ico-sun{color:var(--accent-1);transform:scale(1.12)}
-  html[data-theme="dark"] .ico-moon{color:var(--accent-1);transform:scale(1.12)}
+  html[data-theme="light"] .ico-sun{color:var(--accent-1)}
+  html[data-theme="dark"] .ico-moon{color:var(--accent-1)}
   #theme-toggle{width:44px;height:24px;border-radius:999px;flex:none;position:relative;
     background:var(--bar-divider);transition:background .35s ease}
   html[data-theme="dark"] #theme-toggle{background:var(--grad)}
   #theme-toggle .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
     background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);
-    transition:transform .34s var(--glass-ease)}
+    transition:transform .22s ease}
   html[data-theme="dark"] #theme-toggle .knob{transform:translateX(20px)}
 
   /* toolbar */
   #toolbar{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:80;
-    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:999px;
-    animation:toolbar-in .55s var(--glass-ease) .06s backwards}
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:999px}
   .tbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--bar-dim);position:relative;flex:none;
-    transition:background-color .18s ease,transform .18s ease,color .18s ease .10s}
-  .tbtn svg{width:18px;height:18px;transition:transform .22s var(--glass-ease)}
+    transition:background-color .18s ease,color .18s ease}
+  .tbtn svg{width:18px;height:18px}
   .tbtn:hover{background:var(--bar-hover);color:var(--bar-text)}
-  .tbtn:hover svg{transform:scale(1.1)}
-  .tbtn:active{transform:scale(.92)}
   /* 選択中ツールの背後を滑る緑グラデーションのピル。ボタンと同じ大きさに収まり、
      移動はtransformのみ（軽量） */
   #tool-pill{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;
@@ -193,19 +170,17 @@
     background:radial-gradient(72% 40% at 50% 0%,rgba(255,255,255,.35),transparent 70%)}
   #tool-pill.ready{opacity:1;transition:opacity .25s ease}
   .tbtn.active{color:#0a2413}
-  .tbtn.active svg{transform:scale(1.06)}
   .tbtn.active:hover{background:none;color:#0a2413}
   .tsep{height:1px;width:24px;background:var(--bar-divider);margin:2px 0}
 
   /* bottom context bar */
   #context{position:fixed;left:50%;bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    transform:translate(-50%,14px) scale(.96);z-index:80;display:flex;align-items:center;gap:4px;
+    transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:4px;
     padding:6px 8px;border-radius:999px;opacity:0;pointer-events:none;
-    transition:opacity .22s ease,transform .34s var(--glass-ease);max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
-  #context.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+    transition:opacity .18s ease;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+  #context.show{opacity:1;pointer-events:auto}
   .swatch{width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.18);flex:none;padding:0;
-    transition:transform .16s ease,box-shadow .16s ease}
-  .swatch:hover{transform:scale(1.14)}
+    transition:box-shadow .16s ease}
   .swatch.active{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 4px var(--accent-2)}
   #color-input{width:24px;height:24px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.55);
     padding:0;background:none;flex:none;cursor:pointer}
@@ -214,28 +189,25 @@
   #width-range{width:96px;accent-color:var(--accent-1)}
   #width-val{font-size:12px;color:var(--bar-dim);min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
   .abtn{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-    color:var(--bar-text);flex:none;transition:background-color .18s ease,transform .18s ease}
-  .abtn:hover{background:var(--bar-hover);transform:translateY(-1px)}
-  .abtn:active{transform:scale(.92)}
+    color:var(--bar-text);flex:none;transition:background-color .18s ease}
+  .abtn:hover{background:var(--bar-hover)}
   .abtn svg{width:16px;height:16px}
   .abtn.danger{color:#ff9a9a}
   .abtn.danger:hover{background:rgba(255,90,80,.20)}
 
   /* zoom */
   #zoom{position:fixed;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    z-index:80;display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px;
-    animation:bar-in-up .55s var(--glass-ease) .12s backwards}
+    z-index:80;display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px}
   #zoom button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--bar-text);font-size:16px;
-    transition:background-color .18s ease,transform .18s ease}
+    transition:background-color .18s ease}
   #zoom button:hover{background:var(--bar-hover)}
-  #zoom button:active{transform:scale(.92)}
   #zoom-val{width:56px!important;font-size:12px!important;font-weight:500;font-variant-numeric:tabular-nums}
 
   /* menus */
   .menu{position:fixed;z-index:90;width:240px;padding:6px;border-radius:28px;display:none;
     max-height:calc(100dvh - 96px);overflow-y:auto;transform-origin:top center}
-  .menu.open{display:block;animation:menu-in .3s var(--glass-ease)}
-  @keyframes menu-in{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+  .menu.open{display:block;animation:menu-in .16s ease}
+  @keyframes menu-in{from{opacity:0}to{opacity:1}}
   .menu button.row{width:100%;min-height:38px;display:flex;align-items:center;gap:8px;padding:8px 12px;
     border-radius:12px;color:var(--bar-text);font-size:14px;text-align:left;
     transition:background-color .15s ease}
@@ -270,7 +242,7 @@
   .mini-toggle{width:44px;height:24px;border-radius:999px;flex:none;position:relative;
     background:var(--bar-divider);transition:background .3s ease}
   .mini-toggle .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transition:transform .34s var(--glass-ease)}
+    background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transition:transform .22s ease}
   .mini-toggle.on{background:var(--grad)}
   .mini-toggle.on .knob{transform:translateX(20px)}
 
@@ -281,13 +253,12 @@
   #drop-overlay{position:fixed;inset:12px;z-index:95;border:2px dashed var(--accent-2);border-radius:16px;
     background:rgba(61,163,93,.06);display:none;place-items:center;pointer-events:none;
     font-size:16px;font-weight:500;letter-spacing:.04em;color:var(--link)}
-  #drop-overlay.show{display:grid;animation:drop-in .3s var(--glass-ease)}
-  @keyframes drop-in{from{opacity:0;scale:.985}to{opacity:1;scale:1}}
+  #drop-overlay.show{display:grid}
   #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));
-    transform:translate(-50%,-10px) scale(.96);z-index:120;padding:8px 16px;border-radius:999px;font-size:14px;
-    opacity:0;pointer-events:none;transition:opacity .22s ease,transform .34s var(--glass-ease);
+    transform:translateX(-50%);z-index:120;padding:8px 16px;border-radius:999px;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
     max-width:calc(100vw - 32px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #toast.show{opacity:1}
 
   /* note editor */
   #note-editor{position:absolute;z-index:70;display:none;background:var(--note-bg);color:var(--note-text);
@@ -299,16 +270,15 @@
     -webkit-backdrop-filter:blur(3px);display:none;place-items:center;padding:16px}
   #modal-back.open{display:grid}
   #modal{width:min(448px,100%);padding:20px;border-radius:28px;max-height:85dvh;overflow-y:auto}
-  #modal-back.open #modal{animation:menu-in .34s var(--glass-ease)}
+  #modal-back.open #modal{animation:menu-in .16s ease}
   #modal h2{margin:0 0 6px;font-size:16px;font-weight:500;letter-spacing:.04em}
   #modal p{margin:0 0 14px;font-size:14px;color:var(--bar-dim);line-height:1.7}
   #modal input[type="text"]{width:100%;height:42px;border-radius:12px;border:1px solid var(--bar-divider);
     background:rgba(0,0,0,.30);color:var(--bar-text);padding:0 14px;font-size:15px;font-family:inherit}
   #modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .mbtn{height:40px;padding:0 18px;border-radius:999px;font-size:14px;color:var(--bar-text);
-    transition:background-color .18s ease,transform .18s ease}
+    transition:background-color .18s ease}
   .mbtn:hover{background:var(--bar-hover)}
-  .mbtn:active{transform:scale(.96)}
   .mbtn.primary{background:var(--grad);color:#0a2413;font-weight:500}
   .mbtn.primary:hover{background:var(--grad);filter:brightness(1.06)}
   .mbtn.primary.danger{background:linear-gradient(120deg,#ff9a8a,#e5484d);color:#fff}
@@ -335,8 +305,7 @@
     #empty .big{font-size:15px}
     #toolbar{left:50%;top:auto;transform:translateX(-50%);flex-direction:row;
       bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-      padding:5px;gap:1px;max-width:calc(100vw - 12px);
-      animation:bar-in-up .55s var(--glass-ease) .06s backwards}
+      padding:5px;gap:1px;max-width:calc(100vw - 12px)}
     .tsep{width:1px;height:24px;margin:0 2px}
     #context{bottom:calc(68px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     #width-range{width:64px}
@@ -363,7 +332,7 @@
 </div>
 
 <div id="empty" hidden>
-  <div class="big">画像やテキストをドラッグ＆ドロップ、または Ctrl+V で貼り付け</div>
+  <div class="big">画像やテキストをドラッグ＆ドロップ、または Ctrl+V で貼り付けてください</div>
 </div>
 
 <header id="header-left" class="bar">
@@ -406,7 +375,7 @@
 <div class="menu bar" id="board-menu" role="menu"></div>
 <div class="menu bar" id="main-menu" role="menu"></div>
 <div class="menu bar" id="grid-menu" role="menu" aria-label="グリッドオプション"></div>
-<div id="drop-overlay">ここにドロップ</div>
+<div id="drop-overlay">ドロップして配置</div>
 <div id="toast" class="bar" role="status"></div>
 
 <div id="modal-back">
@@ -541,7 +510,7 @@ function scheduleSave(){
       try{ localStorage.setItem('seeden-state',JSON.stringify(snapshot));
         ss.classList.remove('saving'); $('save-text').textContent='保存済み';
       }catch(e){ ss.classList.remove('saving'); $('save-text').textContent='保存できません';
-        if(!saveWarned){ saveWarned=true; toast('保存容量が足りないみたい。JSONで書き出してバックアップしてね'); } }
+        if(!saveWarned){ saveWarned=true; toast('保存容量が不足しています。JSONで書き出してバックアップしてください'); } }
     });
   },350);
 }
@@ -686,10 +655,7 @@ var lastSelId=null;
 function updateSel(){
   var it=selectedId?findItem(selectedId):null;
   if (!it){ selEl.style.display='none'; lastSelId=null; return; }
-  if (lastSelId!==it.id){
-    lastSelId=it.id;
-    selEl.classList.remove('pop'); void selEl.offsetWidth; selEl.classList.add('pop');
-  }
+  lastSelId=it.id;
   selEl.classList.toggle('square',it.type==='image');
   var b=bbox(it), c={x:b.x+b.w/2,y:b.y+b.h/2};
   var sx=c.x*view.k+view.tx, sy=c.y*view.k+view.ty;
@@ -798,28 +764,11 @@ function syncToolPill(animate){
   if (pillAnim){ pillAnim.cancel(); pillAnim=null; }
   pillEl.style.transform='translate('+x+'px,'+y+'px)';
   pillPos={x:x,y:y}; pillEl.classList.add('ready');
-  if (dist<1){ /* 同じツールを再選択：潰れて膨らんで戻る */
-    pillAnim=pillEl.animate([
-      {transform:'translate('+x+'px,'+y+'px) scale(.92,.92)'},
-      {transform:'translate('+x+'px,'+y+'px) scale(1.04,1.04)',offset:.55},
-      {transform:'translate('+x+'px,'+y+'px) scale(1,1)'}
-    ],{duration:300,easing:'cubic-bezier(.3,1.3,.4,1)'});
-    return;
-  }
-  var vertical=Math.abs(dy)>=Math.abs(dx);
-  var stretch=Math.min(dist/160,1)*.22;
-  var sx=vertical?.93:1+stretch, sy=vertical?1+stretch:.93;   /* 移動中に進行方向へ少し伸びる */
-  var qx=vertical?1.06:.95,      qy=vertical?.95:1.06;       /* 到着で少し潰れる */
-  var rx=vertical?.99:1.01,      ry=vertical?1.01:.99;       /* その反動で少し戻る */
+  if (dist<1) return;
   pillAnim=pillEl.animate([
-    {transform:'translate('+cur.x+'px,'+cur.y+'px) scale(1,1)',offset:0,
-     easing:'cubic-bezier(.45,0,.2,1)'},
-    {transform:'translate('+(cur.x+dx*.55)+'px,'+(cur.y+dy*.55)+'px) scale('+sx+','+sy+')',offset:.42,
-     easing:'cubic-bezier(.25,1.3,.35,1)'},
-    {transform:'translate('+x+'px,'+y+'px) scale('+qx+','+qy+')',offset:.74,easing:'ease-out'},
-    {transform:'translate('+x+'px,'+y+'px) scale('+rx+','+ry+')',offset:.89,easing:'ease-in-out'},
-    {transform:'translate('+x+'px,'+y+'px) scale(1,1)',offset:1}
-  ],{duration:Math.round(320+Math.min(dist*.8,180))});
+    {transform:'translate('+cur.x+'px,'+cur.y+'px)'},
+    {transform:'translate('+x+'px,'+y+'px)'}
+  ],{duration:220,easing:'cubic-bezier(.25,.8,.35,1)'});
 }
 function buildToolbar(){
   var tb=$('toolbar'); tb.innerHTML='';
@@ -1001,13 +950,13 @@ function addImageFiles(files,p){
   imgs.forEach(function(f,i){
     fileToDataURL(f).then(function(r){
       addImageAt(r.src,{x:p.x+i*30,y:p.y+i*30},r.w,r.h,false);
-    }).catch(function(){ toast('画像を読み込めなかった'); });
+    }).catch(function(){ toast('画像を読み込めませんでした'); });
   });
   return true;
 }
 function addRemoteImage(url,p){
   loadImageSrc(url,true,p).then(function(ok){
-    if (!ok){ addNoteAt(p,url); toast('画像として読めなかったのでリンク付箋にしたよ'); }
+    if (!ok){ addNoteAt(p,url); toast('画像として読み込めなかったため、リンク付箋として追加しました'); }
   });
 }
 
@@ -1439,12 +1388,12 @@ function renderBoardMenu(){
     });
     row.querySelector('[data-act="delete"]').addEventListener('click',function(){
       closeMenus();
-      openModal({title:'「'+b.name+'」を削除',body:'このボードの中身も一緒に消えるよ。戻せないので注意。',
+      openModal({title:'「'+b.name+'」を削除しますか',body:'このボードの内容もすべて削除されます。この操作は取り消せません。',
         okLabel:'削除',danger:true,onOk:function(){
           state.boards=state.boards.filter(function(x){return x.id!==b.id;});
           if (state.activeId===b.id) switchBoard(state.boards[0].id);
           else scheduleSave();
-          toast('ボードを削除した');
+          toast('ボードを削除しました');
         }});
     });
     m.appendChild(row);
@@ -1483,7 +1432,7 @@ function exportJSON(){
   var data={app:'SEEDEN',version:1,exportedAt:new Date().toISOString(),
             boards:state.boards,activeId:state.activeId,theme:state.theme,grid:gridOpts()};
   downloadBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),'seeden-'+stamp()+'.json');
-  toast('JSONを書き出したよ');
+  toast('JSONを書き出しました');
 }
 $('json-input').addEventListener('change',function(){
   var f=this.files[0]; this.value=''; if(!f) return;
@@ -1497,8 +1446,8 @@ $('json-input').addEventListener('change',function(){
     if (data.grid) { state.grid=data.grid; gridOpts(); }
     state.boards=state.boards.concat(added);
     switchBoard(added[0].id);
-    toast(added.length+'件のボードを読み込んだよ');
-  }).catch(function(){ toast('読み込めなかった。SEEDENのJSONか確認してね'); });
+    toast(added.length+'件のボードを読み込みました');
+  }).catch(function(){ toast('読み込めませんでした。SEEDENのJSONファイルかご確認ください'); });
 });
 function wrapText(ctx,text,maxW){
   var lines=[];
@@ -1520,7 +1469,7 @@ function roundRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 function exportPNG(){
-  if (!items().length){ toast('まだ何も貼られてないよ'); return; }
+  if (!items().length){ toast('まだ何も配置されていません'); return; }
   var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
   items().forEach(function(it){ var b=bbox(it);
     minX=Math.min(minX,b.x);minY=Math.min(minY,b.y);
@@ -1556,10 +1505,10 @@ function exportPNG(){
     try{
       c.toBlob(function(blob){
         if (blob){ downloadBlob(blob,'seeden-'+stamp()+'.png');
-          toast(skipped?'PNGを書き出した（読めない画像'+skipped+'件は除いた）':'PNGを書き出したよ'); }
-        else toast('PNGを書き出せなかった');
+          toast(skipped?'PNGを書き出しました（読み込めない画像'+skipped+'件を除く）':'PNGを書き出しました'); }
+        else toast('PNGを書き出せませんでした');
       },'image/png');
-    }catch(e){ toast('外部画像の制限で書き出せなかった。JSON書き出しを使ってね'); }
+    }catch(e){ toast('外部画像の制限により書き出せませんでした。JSON書き出しをご利用ください'); }
   });
 }
 function drawItemPNG(ctx,it,dark){
@@ -1641,8 +1590,8 @@ function renderMainMenu(){
   var sep=document.createElement('div'); sep.className='msep'; m.appendChild(sep);
   row('help','ショートカット',showHelp);
   row('clear','ボードを空にする',function(){
-    if (!items().length){ toast('もう空だよ'); return; }
-    openModal({title:'ボードを空にする',body:'貼ってあるもの全部消えるよ。Ctrl+Zでは戻せる。',
+    if (!items().length){ toast('このボードはすでに空です'); return; }
+    openModal({title:'ボードを空にしますか',body:'配置されているすべての項目が削除されます。Ctrl+Zで元に戻せます。',
       okLabel:'空にする',danger:true,onOk:function(){
         pushHistory(); board().items=[]; selectedId=null; render(); scheduleSave();
       }});
@@ -1657,7 +1606,7 @@ $('menu-btn').addEventListener('click',function(e){
 function showHelp(){
   var rows=[
     ['Ctrl+V','画像・テキスト・URLを貼り付け'],
-    ['ドラッグ＆ドロップ','画像やリンクをそのまま貼る'],
+    ['ドラッグ＆ドロップ','画像やリンクをそのまま配置'],
     ['V / H','選択 / 移動'],
     ['P / E','ペン / 消しゴム'],
     ['L / A / R / O','直線 / 矢印 / 四角 / 丸'],
@@ -1669,7 +1618,7 @@ function showHelp(){
     ['Ctrl+D','複製'],
     ['[ / ]','背面へ / 前面へ'],
     ['Delete','削除'],
-    ['矢印キー','選択中を少し動かす'],
+    ['矢印キー','選択中の項目を移動'],
     ['F / 0','全体を表示 / 100%'],
     ['G','グリッド表示を切り替え'],
     ['Ctrl+S','PNGを書き出す'],
@@ -1734,9 +1683,6 @@ $('theme-toggle').addEventListener('click',function(){
   var next=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=next; state.theme=next;
   syncThemeToggle();
-  document.body.classList.remove('glass-sweep'); void document.body.offsetWidth;
-  document.body.classList.add('glass-sweep');
-  setTimeout(function(){ document.body.classList.remove('glass-sweep'); },900);
   try{ localStorage.setItem('seeden-theme',next); }catch(e){}
   scheduleSave();
 });
