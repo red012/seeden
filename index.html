@@ -13,7 +13,6 @@
   color-scheme:only light;
   --bg:#f4f7f1; --bg2:#e9f0e4; --ink:#13251a; --sub:#43584a; --line:#cfdcc9;
   --card:#fbfdf8; --accent:#58a51c; --accent-ink:#3d7a0f; --accent2:#9be15d; --deep:#07251a; --deep2:#0b3a28;
-  --glass:rgba(10,58,40,.92); --glass-line:rgba(190,242,160,.28);
   --shadow:0 24px 60px rgba(10,50,32,.16);
 }
 *{box-sizing:border-box}
@@ -85,16 +84,10 @@ nav a:hover{color:#eef7e9;background:rgba(238,247,233,.1)}
   user-select:none;-webkit-user-select:none;font-size:13.5px;line-height:1.6;color:#17301f;
   background:linear-gradient(180deg,#f4f9d8,#e3f0b8);box-shadow:0 12px 26px rgba(8,40,24,.2)}
 .sticky:active{cursor:grabbing}
-.s1{left:33%;bottom:56px;transform:rotate(-2deg)}
-.s2{right:26%;bottom:118px;transform:rotate(2deg);width:150px;background:linear-gradient(180deg,#eef7e4,#d3eac4)}
+.s1{left:33%;bottom:34px;transform:rotate(-2deg)}
+.s2{right:26%;bottom:92px;transform:rotate(2deg);width:150px;background:linear-gradient(180deg,#eef7e4,#d3eac4)}
 .sticky b{display:block;font-size:11px;letter-spacing:.14em;color:#47632a;margin-bottom:2px}
 .draw{position:absolute;inset:0;pointer-events:none}
-.toolbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:2px;padding:6px;
-  border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);
-  backdrop-filter:blur(12px) saturate(1.5);-webkit-backdrop-filter:blur(12px) saturate(1.5);
-  box-shadow:0 16px 36px rgba(4,30,18,.4),inset 0 1px 0 rgba(255,255,255,.18)}
-.toolbar span{position:relative;padding:7px 16px;border-radius:999px;font-size:13px;color:#d9eed2;white-space:nowrap}
-.toolbar span.on{background:linear-gradient(135deg,rgba(184,236,126,.95),rgba(99,184,31,.95));color:#0a2a12;font-weight:700}
 .demo-cap{text-align:center;color:var(--sub);font-size:13px;margin:14px 0 0}
 
 /* sections */
@@ -144,9 +137,8 @@ footer::before{content:"";position:absolute;inset:0;
   .t1{width:160px;height:200px;left:4%}
   .t2{width:140px;height:112px;left:44%;top:26px}
   .t3{display:none}
-  .s1{left:8%;bottom:96px}
+  .s1{left:8%;bottom:40px}
   .s2{right:5%;bottom:210px}
-  .toolbar span{padding:7px 11px;font-size:12px}
   section{padding-top:64px}
   .feat article{grid-template-columns:44px 1fr;gap:8px 14px}
   .feat p{grid-column:2}
@@ -212,9 +204,6 @@ footer::before{content:"";position:absolute;inset:0;
     <div class="tile t3"><span class="cap">REF / 02</span></div>
     <div class="sticky s1"><b>MEMO</b>この緑と白の組み合わせ、次に使いたい</div>
     <div class="sticky s2"><b>LINK</b>気になった記事をここに</div>
-    <div class="toolbar" aria-hidden="true">
-      <span class="on">選択</span><span>ペン</span><span>直線</span><span>矢印</span><span>四角</span><span>丸</span>
-    </div>
   </div>
   <p class="demo-cap">ボードのイメージです。カードはドラッグで動かせます。</p>
 </div>
