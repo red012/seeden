@@ -67,6 +67,7 @@
     transition:opacity .25s ease}
   #stage.tool-pen,#stage.tool-eraser,#stage.tool-line,#stage.tool-arrow,#stage.tool-rect,#stage.tool-ellipse{cursor:crosshair}
   #stage.tool-hand{cursor:grab}
+  #stage.tool-note{cursor:copy}
   #stage.panning{cursor:grabbing!important}
   #world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0}
   .item{position:absolute;user-select:none;-webkit-user-select:none}
@@ -119,14 +120,14 @@
     --paper-edge:rgba(255,255,255,.09);--curl-hi:rgba(255,255,255,.16);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.22),
       0 1px 2px rgba(0,0,0,.35),0 10px 22px -8px rgba(0,0,0,.55),0 22px 38px -18px rgba(0,0,0,.60)}
-  .note{width:100%;height:100%;padding:18px 16px 16px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;
+  .note{width:100%;height:100%;max-width:100%;max-height:100%;padding:18px 16px 16px;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;
     transition:background-color .25s ease,color .25s ease}
   .note::before{content:"";display:block;width:26px;height:4px;border-radius:2px;margin-bottom:10px;
     background:linear-gradient(90deg,var(--paper-accent),transparent 130%);opacity:.85}
   .note .link-host{font-weight:700;font-size:16px;color:var(--paper-link)}
   .note .link-url{font-size:12.5px;opacity:.66;word-break:break-all}
   /* 下端右の軽いめくれ（裏面が見える小さな三角） */
-  .item.note-item{--curl-hi:rgba(255,255,255,.45)}
+  .item.note-item{--curl-hi:rgba(255,255,255,.45);cursor:text;border-radius:6px 6px 18px 6px}
   html[data-theme="dark"] .item.note-item{--curl-hi:rgba(255,255,255,.16)}
   .item.note-item::after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;pointer-events:none;
     border-radius:0 0 18px 0;
@@ -134,27 +135,35 @@
   .note-open{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:10px;z-index:2;
     display:grid;place-items:center;color:var(--paper-link);background:rgba(61,163,93,.12);
     background:color-mix(in srgb,var(--paper-accent) 16%,transparent)}
+  .note-open{cursor:pointer}
   .note-open:hover{background:rgba(61,163,93,.22);
     background:color-mix(in srgb,var(--paper-accent) 28%,transparent)}
   .note-open svg{width:17px;height:17px}
 
   /* ---------- selection ---------- */
-  #sel{position:absolute;left:0;top:0;pointer-events:none;z-index:60;display:none}
+  #sel{position:absolute;left:0;top:0;pointer-events:none;z-index:72;display:none;
+    /* 完全透明の重なりだと下の付箋の再描画が止まり、選択中に色・文字が
+       古いまま（黄緑・空白）に見える環境があるため、不可視の背景を敷く */
+    background:rgba(0,0,0,.001)}
   #sel .box{position:absolute;inset:0;border:2px solid var(--sel);border-radius:18px;
     box-shadow:0 0 0 4px rgba(163,230,53,.14),0 6px 24px rgba(20,80,40,.18)}
   #sel.square .box{border-radius:0} /* 画像は矩形のままなので選択枠も角丸にしない */
   #sel.note .box{border-radius:6px 6px 18px 6px} /* 付箋の紙の角に合わせる */
-  .handle{position:absolute;width:16px;height:16px;border-radius:50%;
-    background:#fff;border:2px solid var(--sel);box-shadow:0 2px 8px rgba(10,40,20,.30);
+  .handle{position:absolute;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:2.5px solid var(--sel);box-shadow:0 2px 10px rgba(10,40,20,.42),0 0 0 2px rgba(255,255,255,.75);
     pointer-events:auto;touch-action:none;display:grid;place-items:center;color:var(--sel);
     transition:background-color .16s ease}
   .handle::before{content:"";position:absolute;inset:-15px;border-radius:50%}
   .handle:hover{background:#f2fbe4}
-  .handle svg{width:10px;height:10px;pointer-events:none}
-  #h-resize{right:-8px;bottom:-8px;cursor:nwse-resize}
-  #h-rotate{left:50%;top:-35px;margin-left:-8px;cursor:grab;width:18px;height:18px}
+  .handle svg{width:12px;height:12px;pointer-events:none;stroke-width:2.4}
+  /* ハンドルは #sel の外に置く（枠のレイヤー外だと描画されない環境があるため）。
+     位置は updateSel が transform で決める。 */
+  #h-resize,#h-rotate{left:0;top:0;z-index:74;display:none}
+  #h-resize{cursor:nwse-resize}
+  #h-rotate{cursor:grab;width:22px;height:22px}
   #h-rotate:active{cursor:grabbing}
-  #sel .stem{position:absolute;left:50%;top:-17px;width:2px;height:17px;margin-left:-1px;background:var(--sel);opacity:.65}
+  #sel-stem{position:absolute;left:0;top:0;width:2px;height:19px;z-index:73;display:none;
+    background:var(--sel);opacity:.75;pointer-events:none;transform-origin:50% 100%}
 
   /* ---------- deep-green glass bars ---------- */
   .bar{background:var(--bar);border:1px solid var(--bar-border);
@@ -229,6 +238,7 @@
     padding:6px 8px;border-radius:999px;opacity:0;pointer-events:none;
     transition:opacity .18s ease;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
   #context.show{opacity:1;pointer-events:auto}
+  #context.near{bottom:auto;transform:none}
   .swatch{width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.18);flex:none;padding:0;
     transition:box-shadow .16s ease}
   .swatch.active{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 4px var(--accent-2)}
@@ -301,9 +311,10 @@
   .mini-toggle.on .knob{transform:translateX(20px)}
 
   /* empty hint / drop overlay / toast */
-  #empty{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;text-align:center;padding:24px}
+  #empty{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:5;text-align:center;padding:24px}
   #empty[hidden]{display:none}
   #empty .big{font-size:16px;font-weight:500;color:var(--hint);letter-spacing:.04em;line-height:1.9}
+  #empty .sub{font-size:13.5px;color:var(--hint);opacity:.85;line-height:1.8;margin-top:2px}
   #drop-overlay{position:fixed;inset:12px;z-index:95;border:2px dashed var(--accent-2);border-radius:16px;
     background:rgba(61,163,93,.06);display:none;place-items:center;pointer-events:none;
     font-size:16px;font-weight:500;letter-spacing:.04em;color:var(--link)}
@@ -316,7 +327,22 @@
 
   /* note editor */
   #note-editor{position:absolute;z-index:70;display:none;border:2px solid var(--sel);
-    padding:32px 16px 16px;font-family:inherit;resize:none}
+    padding:32px 16px 16px;font-family:inherit;resize:none;overflow-x:hidden;overflow-y:auto;
+    caret-color:var(--paper-accent);scrollbar-width:thin;
+    scrollbar-color:var(--paper-accent) transparent}
+  #note-editor::placeholder{color:var(--paper-text);opacity:.42}
+  #note-editor::-webkit-scrollbar{width:8px}
+  #note-editor::-webkit-scrollbar-track{background:transparent}
+  #note-editor::-webkit-scrollbar-thumb{background:var(--paper-accent);border-radius:4px;opacity:.6}
+  #edit-hint{position:fixed;z-index:73;display:none;pointer-events:none;white-space:nowrap;
+    transform:translateX(-50%);padding:5px 12px;border-radius:999px;font-size:12px}
+  #tool-hint{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));z-index:80;
+    transform:translateX(-50%);display:none;pointer-events:none;white-space:nowrap;
+    padding:8px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+  #tool-hint.show{display:block}
+  #note-ghost{position:absolute;z-index:65;display:none;pointer-events:none;opacity:.55;
+    border:2px dashed var(--sel);border-radius:6px 6px 18px 6px;
+    background:linear-gradient(165deg,var(--paper-1),var(--paper-3))}
 
   /* modal */
   #modal-back{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.40);backdrop-filter:blur(3px);
@@ -382,15 +408,17 @@
 <div id="stage" aria-label="ボード">
   <div id="mist" aria-hidden="true"></div>
   <div id="world"></div>
-  <div id="sel"><div class="box"></div><div class="stem"></div>
-    <div class="handle" id="h-rotate" title="回転"></div>
-    <div class="handle" id="h-resize" title="サイズ変更"></div>
-  </div>
-  <textarea id="note-editor" aria-label="付箋を編集"></textarea>
+  <div id="sel"><div class="box"></div></div>
+  <div id="sel-stem" aria-hidden="true"></div>
+  <div class="handle" id="h-rotate" title="回転"></div>
+  <div class="handle" id="h-resize" title="サイズ変更"></div>
+  <textarea id="note-editor" aria-label="付箋を編集" placeholder="メモを入力"></textarea>
+  <div id="note-ghost" aria-hidden="true"></div>
 </div>
 
 <div id="empty" hidden>
   <div class="big">画像やテキストをドラッグ＆ドロップ、または Ctrl+V で貼り付けてください</div>
+  <div class="sub">付箋は、付箋ツール（N）で置く場所を選ぶか、空き地をダブルクリックして追加できます</div>
 </div>
 
 <header id="header-left" class="bar">
@@ -423,6 +451,8 @@
 <nav id="toolbar" class="bar" aria-label="ツール"></nav>
 
 <div id="context" class="bar"></div>
+<div id="edit-hint" class="bar" aria-hidden="true">外側をクリック / Ctrl+Enter で完了 ・ Esc で取消</div>
+<div id="tool-hint" class="bar" role="status">置きたい場所をクリックしてください（Esc でキャンセル）</div>
 
 <div id="zoom" class="bar">
   <button id="zoom-out" title="縮小" aria-label="縮小">−</button>
@@ -464,7 +494,7 @@ var ICONS = {
   arrow:  P('<path d="M4.5 19.5L19 5"/><path d="M11 4.8h8.2V13"/>'),
   rect:   P('<rect x="4" y="6" width="16" height="12" rx="2"/>'),
   ellipse:P('<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'),
-  note:   P('<path d="M5 6V4.5h14V6"/><path d="M12 4.5V20"/>'),
+  note:   P('<path d="M6 3.5h8.5L19 8v11.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 19.5v-14A1.5 1.5 0 016 3.5z"/><path d="M14.5 3.5V8H19"/><path d="M8.5 12h7M8.5 15.5h4.5"/>'),
   image:  P('<rect x="3.5" y="5" width="14" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 16.5l4-3.5 3 2.5 2.5-2 4 3.5"/><path d="M18.5 3v5M16 5.5h5"/>'),
   grid:   P('<path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>'),
   check:  P('<path d="M4.5 12.5l5 5L19.5 7"/>'),
@@ -484,6 +514,7 @@ var ICONS = {
   back:   P('<path d="M12 4l8 4.5-8 4.5-8-4.5z" opacity=".45"/><path d="M4.5 13.5L12 17.7l7.5-4.2"/><path d="M4.5 17.5L12 21.7l7.5-4.2"/>'),
   external:P('<path d="M13.5 4.5H19V10"/><path d="M19 4.5L11 12.5"/><path d="M19 14v5a1.5 1.5 0 01-1.5 1.5h-12A1.5 1.5 0 014 19V7A1.5 1.5 0 015.5 5.5H10"/>'),
   fit:    P('<path d="M4 9V4.5A.5.5 0 014.5 4H9M15 4h4.5a.5.5 0 01.5.5V9M20 15v4.5a.5.5 0 01-.5.5H15M9 20H4.5a.5.5 0 01-.5-.5V15"/>'),
+  resize: P('<path d="M9 4H4v5"/><path d="M15 20h5v-5"/><path d="M4 4l6 6M20 20l-6-6"/>'),
   rotate: P('<path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20.5 3.5v4h-4"/>'),
   help:   P('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.6 2.6 0 1112 12.4v1.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
   file:   P('<path d="M6 3.5h8L18.5 8v12.5h-12.5z"/><path d="M13.8 3.5v4.7h4.7"/>'),
@@ -496,6 +527,7 @@ document.getElementById('menu-btn').innerHTML = ICONS.dots;
 document.getElementById('fit-btn-top').innerHTML = ICONS.fit;
 document.getElementById('grid-btn').innerHTML = ICONS.grid;
 document.getElementById('h-rotate').innerHTML = ICONS.rotate;
+document.getElementById('h-resize').innerHTML = ICONS.resize;
 
 /* ============================== state ============================== */
 var $ = function(id){ return document.getElementById(id); };
@@ -543,7 +575,7 @@ function noteColor(it){
 var TOOLS = [
   ['select','選択 (V)'],['hand','移動 (H)'],
   ['pen','ペン (P)'],['eraser','消しゴム (E)'],['line','直線 (L)'],['arrow','矢印 (A)'],
-  ['rect','四角 (R)'],['ellipse','丸 (O)'],['note','テキスト (N)'],null,
+  ['rect','四角 (R)'],['ellipse','丸 (O)'],['note','付箋 (N)'],null,
   ['image','画像を追加']
 ];
 
@@ -742,7 +774,10 @@ function applyView(){
 var lastSelId=null;
 function updateSel(){
   var it=selectedId?findItem(selectedId):null;
-  if (!it){ selEl.style.display='none'; lastSelId=null; return; }
+  if (!it){ selEl.style.display='none'; lastSelId=null;
+    $('h-resize').style.display='none'; $('h-rotate').style.display='none';
+    $('sel-stem').style.display='none';
+    positionContext(); return; }
   lastSelId=it.id;
   selEl.classList.toggle('square',it.type==='image');
   selEl.classList.toggle('note',it.type==='note');
@@ -751,6 +786,20 @@ function updateSel(){
   selEl.style.display='block';
   selEl.style.width=(b.w*view.k)+'px'; selEl.style.height=(b.h*view.k)+'px';
   selEl.style.transform='translate('+(sx-b.w*view.k/2)+'px,'+(sy-b.h*view.k/2)+'px) rotate('+(b.rot||0)+'deg)';
+  /* ハンドルと茎を回転込みの画面座標へ置く */
+  var rad=(b.rot||0)*Math.PI/180, cos=Math.cos(rad), sin=Math.sin(rad);
+  var hw=b.w*view.k/2, hh=b.h*view.k/2;
+  var place=function(id,lx,ly,size){
+    var el=$(id);
+    el.style.display='grid';
+    el.style.transform='translate('+(sx+lx*cos-ly*sin-size/2)+'px,'+(sy+lx*sin+ly*cos-size/2)+'px) rotate('+(b.rot||0)+'deg)';
+  };
+  place('h-resize',hw,hh,20);
+  place('h-rotate',0,-hh-29,22);
+  var stem=$('sel-stem');
+  stem.style.display='block';
+  stem.style.transform='translate('+(sx+(hh+19)*sin-1)+'px,'+(sy-(hh+19)*cos)+'px) rotate('+(b.rot||0)+'deg)';
+  positionContext();
 }
 function updateUndoBtns(){
   $('undo-btn').disabled=!undoStack.length;
@@ -868,8 +917,8 @@ function buildToolbar(){
     var b=document.createElement('button');
     b.className='tbtn'+(tool===t[0]?' active':''); b.dataset.tool=t[0];
     b.title=t[1]; b.setAttribute('aria-label',t[1]); b.innerHTML=ICONS[t[0]];
+    b.setAttribute('aria-pressed',tool===t[0]?'true':'false');
     b.addEventListener('click',function(){
-      if (t[0]==='note'){ addNoteAt(viewportCenterWorld(),''); return; }
       if (t[0]==='image'){ $('image-input').click(); return; }
       setTool(t[0]);
     });
@@ -878,12 +927,37 @@ function buildToolbar(){
 }
 function setTool(t){
   tool=t; stage.className='tool-'+t;
-  if (isDrawTool()){ selectedId=null; updateSel(); }
-  document.querySelectorAll('.tbtn').forEach(function(b){ b.classList.toggle('active',b.dataset.tool===t); });
+  if (isDrawTool()||t==='note'){ selectedId=null; updateSel(); }
+  document.querySelectorAll('.tbtn').forEach(function(b){
+    b.classList.toggle('active',b.dataset.tool===t);
+    b.setAttribute('aria-pressed',b.dataset.tool===t?'true':'false');
+  });
+  $('tool-hint').classList.toggle('show',t==='note');
+  if (t!=='note') $('note-ghost').style.display='none';
   syncToolPill(true);
   renderContext();
 }
 function isDrawTool(){ return ['pen','eraser','line','arrow','rect','ellipse'].indexOf(tool)>=0; }
+function positionContext(){
+  var ctx=$('context');
+  var it=selectedId?findItem(selectedId):null;
+  if (!ctx.classList.contains('show')||!it||isDrawTool()||tool==='note'){
+    ctx.classList.remove('near'); ctx.style.left=''; ctx.style.top=''; return;
+  }
+  var b=bbox(it), rot=(b.rot||0)*Math.PI/180;
+  var cx=(b.x+b.w/2)*view.k+view.tx, cy=(b.y+b.h/2)*view.k+view.ty;
+  var hw=b.w*view.k/2, hh=b.h*view.k/2;
+  var ex=Math.abs(hw*Math.cos(rot))+Math.abs(hh*Math.sin(rot));
+  var ey=Math.abs(hw*Math.sin(rot))+Math.abs(hh*Math.cos(rot));
+  var bw=ctx.offsetWidth, bh=ctx.offsetHeight;
+  var x=clamp(cx-bw/2,8,Math.max(8,window.innerWidth-bw-8));
+  var y=cy-ey-bh-54; /* 回転ハンドルの上に置く */
+  if (y<64) y=cy+ey+14;
+  if (y+bh>window.innerHeight-76&&cy-ey-bh-54>=64) y=cy-ey-bh-54;
+  y=clamp(y,8,Math.max(8,window.innerHeight-bh-8));
+  ctx.classList.add('near');
+  ctx.style.left=x+'px'; ctx.style.top=y+'px';
+}
 function renderContext(){
   var ctx=$('context'); ctx.innerHTML='';
   var it=selectedId?findItem(selectedId):null;
@@ -891,7 +965,16 @@ function renderContext(){
     var mk=function(icon,label,fn,cls){
       var b=document.createElement('button'); b.className='abtn '+(cls||'');
       b.innerHTML=ICONS[icon]; b.title=label; b.setAttribute('aria-label',label);
-      b.addEventListener('click',fn); ctx.appendChild(b); return b;
+      /* 編集中のクリックは blur→再描画でボタンが消え、click が届かない。
+         その場合は pointerdown で確定してから1回で実行する。 */
+      b.addEventListener('pointerdown',function(e){
+        if (editingId){ e.preventDefault(); b.dataset.done='1'; finishEdit(); fn(); }
+      });
+      b.addEventListener('click',function(){
+        if (b.dataset.done){ delete b.dataset.done; return; }
+        fn();
+      });
+      ctx.appendChild(b); return b;
     };
     if (it.type==='note'){
       var dark=document.documentElement.dataset.theme==='dark';
@@ -903,6 +986,9 @@ function renderContext(){
         sw.title='付箋の色：'+c.label;
         sw.setAttribute('aria-label','付箋の色：'+c.label);
         sw.setAttribute('aria-pressed',noteColor(it).id===c.id?'true':'false');
+        /* pointerdown で色を変え、preventDefault で編集フォーカスを切らない。
+           click はキーボード操作用（同じ色なら setNoteColor が何もしない）。 */
+        sw.addEventListener('pointerdown',function(e){ e.preventDefault(); setNoteColor(it,c.id); });
         sw.addEventListener('click',function(){ setNoteColor(it,c.id); });
         ctx.appendChild(sw);
       });
@@ -914,7 +1000,7 @@ function renderContext(){
     mk('front','前面へ',function(){ reorder(1); });
     mk('back','背面へ',function(){ reorder(-1); });
     mk('trash','削除',function(){ deleteSelected(); },'danger');
-    ctx.classList.add('show'); return;
+    ctx.classList.add('show'); positionContext(); return;
   }
   if (isDrawTool()){
     COLORS.forEach(function(c){
@@ -934,9 +1020,9 @@ function renderContext(){
     var val=document.createElement('span'); val.id='width-val'; val.textContent=drawWidth+'px';
     rg.addEventListener('input',function(){ drawWidth=+rg.value; val.textContent=drawWidth+'px'; });
     ctx.appendChild(rg); ctx.appendChild(val);
-    ctx.classList.add('show'); return;
+    ctx.classList.add('show'); positionContext(); return;
   }
-  ctx.classList.remove('show');
+  ctx.classList.remove('show'); positionContext();
 }
 
 /* ============================== item operations ============================== */
@@ -973,19 +1059,43 @@ function setNoteColor(it,colorId){
   if (!it||it.type!=='note'||noteColor(it).id===colorId) return;
   pushHistory();
   it.color=colorId;
-  refreshEl(it); renderContext(); scheduleSave();
+  /* 選択中・編集中でもその場で見た目に反映する（要素を作り直さない） */
+  var el=world.querySelector('[data-id="'+it.id+'"]');
+  if (el) el.dataset.color=colorId; else refreshEl(it);
   if (editingId===it.id) editor.dataset.color=colorId;
+  renderContext(); scheduleSave();
 }
 function estimateNoteH(text,w){
-  var perLine=Math.max(8,Math.floor((w-32)/15));
-  var lines=0;
-  String(text).split('\n').forEach(function(l){ lines+=Math.max(1,Math.ceil(l.length/perLine)); });
-  return clamp(52+lines*25,92,380);
+  /* 全角=15px・半角≈7.5px で折り返し行数を概算する */
+  var maxW=Math.max(40,w-32), lines=0;
+  String(text).split('\n').forEach(function(l){
+    var cur=0, n=1;
+    for (var i=0;i<l.length;i++){
+      var code=l.charCodeAt(i);
+      var cw=(code>=0x1100&&(code<=0x115f||code>=0x2e80))?15:(code===32?4:7.5);
+      if (cur+cw>maxW&&cur>0){ n++; cur=cw; } else cur+=cw;
+    }
+    lines+=n;
+  });
+  return clamp(48+lines*24.75,92,380);
+}
+function syncNoteHeight(it,text){
+  /* autoH の付箋は入力に合わせて伸縮。手動リサイズ済み（autoH=false）と
+     旧データ（autoH なし）は縮めず、必要なときだけ伸ばす。 */
+  var target=estimateNoteH(text||'メモ',it.w);
+  if (it.link||/^https?:\/\/[^\s]+$/.test(String(text).trim()))
+    target=Math.max(118,target);
+  var nh=it.autoH===true?target:Math.max(it.h,target);
+  if (Math.abs(nh-it.h)<0.5) return;
+  it.h=nh;
+  var el=world.querySelector('[data-id="'+it.id+'"]');
+  if (el) el.style.height=nh+'px';
+  updateSel(); positionEditor();
 }
 function addNoteAt(p,text){
   var isUrl=/^https?:\/\/[^\s]+$/.test(text.trim());
   var w=250, h=isUrl?118:estimateNoteH(text||'メモ',w);
-  var it={id:uid(),type:'note',x:p.x-w/2,y:p.y-h/2,w:w,h:h,rot:0,color:'lime',
+  var it={id:uid(),type:'note',x:p.x-w/2,y:p.y-h/2,w:w,h:h,rot:0,color:'lime',autoH:true,
           text:text,link:isUrl?text.trim():null};
   addItem(it);
   if (!text) startEdit(it);
@@ -1073,8 +1183,10 @@ function addRemoteImage(url,p){
 
 /* ============================== note editing ============================== */
 function positionEditor(){
-  if (!editingId) return;
-  var it=findItem(editingId); if(!it){ editor.style.display='none'; return; }
+  var hint=$('edit-hint');
+  if (!editingId){ hint.style.display='none'; return; }
+  var it=findItem(editingId);
+  if(!it){ editor.style.display='none'; hint.style.display='none'; return; }
   editor.style.display='block';
   editor.style.left=(it.x*view.k+view.tx)+'px';
   editor.style.top=(it.y*view.k+view.ty)+'px';
@@ -1082,29 +1194,71 @@ function positionEditor(){
   editor.style.height=(it.h*view.k)+'px';
   editor.style.fontSize=(15*view.k)+'px';
   editor.style.transform=it.rot?'rotate('+it.rot+'deg)':'';
+  var c=centerOf(it);
+  hint.style.display='block';
+  hint.style.left=clamp(c.x*view.k+view.tx,120,Math.max(120,window.innerWidth-120))+'px';
+  var noteTop=(c.y-it.h/2)*view.k+view.ty;
+  var hintY=(c.y+it.h/2)*view.k+view.ty+(noteTop<170?66:12);
+  hint.style.top=Math.min(window.innerHeight-44,hintY)+'px';
 }
-function startEdit(it){
-  if (editingId&&editingId!==it.id) finishEdit();
+function startEdit(it,caret){
+  if (editingId===it.id){
+    positionEditor();
+    editor.focus();
+    if (typeof caret==='number'){
+      var c0=clamp(caret,0,editor.value.length);
+      try{ editor.setSelectionRange(c0,c0); }catch(e){}
+    }
+    return;
+  }
+  if (editingId) finishEdit();
   editingId=it.id; select(it.id);
   editor.dataset.color=noteColor(it).id;
   editor.value=it.text||'';
   positionEditor();
-  setTimeout(function(){ editor.focus(); editor.select(); },20);
+  var pos=(typeof caret==='number')?clamp(caret,0,editor.value.length):editor.value.length;
+  setTimeout(function(){
+    editor.focus();
+    try{ editor.setSelectionRange(pos,pos); }catch(e){}
+  },20);
+}
+function caretIndexAt(clientX,clientY,it){
+  if (!it||it.link) return undefined;
+  try{
+    var el=world.querySelector('[data-id="'+it.id+'"] .note');
+    var node=el&&el.firstChild;
+    if (!node||node.nodeType!==3) return undefined;
+    var range=null, offset=null;
+    if (document.caretRangeFromPoint){
+      range=document.caretRangeFromPoint(clientX,clientY);
+      if (range&&range.startContainer===node) offset=range.startOffset;
+    } else if (document.caretPositionFromPoint){
+      var cp=document.caretPositionFromPoint(clientX,clientY);
+      if (cp&&cp.offsetNode===node) offset=cp.offset;
+    }
+    if (typeof offset==='number') return clamp(offset,0,(it.text||'').length);
+  }catch(e){}
+  return undefined;
 }
 function finishEdit(){
   if (!editingId) return;
   var it=findItem(editingId), val=editor.value;
-  editingId=null; editor.style.display='none';
+  editingId=null; editor.style.display='none'; $('edit-hint').style.display='none';
   if (!it) return;
-  if (val.trim()===''&&!it.text){ /* empty new note: discard */
+  if (val.trim()===''){
+    /* 空の付箋は新規・既存とも削除する（既存は undo で戻せる） */
+    var hadText=!!(it.text&&it.text.trim());
+    if (hadText) pushHistory();
     board().items=items().filter(function(i){return i.id!==it.id;});
-    selectedId=null; render(); scheduleSave(); return;
+    selectedId=null; render(); scheduleSave();
+    if (hadText) toast('空の付箋を削除しました（Ctrl+Zで戻せます）');
+    return;
   }
   if (val!==it.text){
     pushHistory();
     it.text=val;
     it.link=/^https?:\/\/[^\s]+$/.test(val.trim())?val.trim():null;
-    it.h=Math.max(it.h,estimateNoteH(val,it.w));
+    syncNoteHeight(it,val);
     render(); scheduleSave();
   } else render();
 }
@@ -1115,9 +1269,25 @@ editor.addEventListener('keydown',function(e){
   if (e.key==='Enter'&&(e.metaKey||e.ctrlKey)) editor.blur();
 });
 editor.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
+editor.addEventListener('input',function(){
+  var it=editingId?findItem(editingId):null;
+  if (it) syncNoteHeight(it,editor.value);
+});
 
 /* ============================== pointer interaction ============================== */
 var pointers=new Map(), gesture=null, spaceDown=false;
+var lastMouse=null;
+document.addEventListener('pointermove',function(e){
+  if (e.pointerType==='mouse'||e.pointerType==='pen')
+    lastMouse={x:e.clientX,y:e.clientY};
+  var ghost=$('note-ghost');
+  if (tool==='note'&&e.target.closest&&e.target.closest('#stage')&&!gesture){
+    var gw=250*view.k, gh=92*view.k;
+    ghost.style.display='block';
+    ghost.style.left=(e.clientX-gw/2)+'px'; ghost.style.top=(e.clientY-gh/2)+'px';
+    ghost.style.width=gw+'px'; ghost.style.height=gh+'px';
+  } else ghost.style.display='none';
+});
 function evtWorld(e){ return screenToWorld(e.clientX,e.clientY); }
 /* Native HTML5 drag must never start inside the board: dragging a placed
    image would otherwise turn into a drag-and-drop (drop overlay / ghost)
@@ -1132,9 +1302,9 @@ function handleHit(e,it){
   var cos=Math.cos(rot), sin=Math.sin(rot);
   var local=function(lx,ly){ return {x:cx+lx*cos-ly*sin, y:cy+lx*sin+ly*cos}; };
   var rc=local(b.w*view.k/2, b.h*view.k/2);          /* resize corner centre */
-  var oc=local(0, -b.h*view.k/2-26);                  /* rotate knob centre */
-  if (Math.hypot(e.clientX-rc.x,e.clientY-rc.y)<=32) return 'resize';
-  if (Math.hypot(e.clientX-oc.x,e.clientY-oc.y)<=30) return 'rotate';
+  var oc=local(0, -b.h*view.k/2-29);                  /* rotate knob centre */
+  if (Math.hypot(e.clientX-rc.x,e.clientY-rc.y)<=28) return 'resize';
+  if (Math.hypot(e.clientX-oc.x,e.clientY-oc.y)<=28) return 'rotate';
   return null;
 }
 
@@ -1156,8 +1326,15 @@ stage.addEventListener('pointerdown',function(e){
     return;
   }
   var w=evtWorld(e);
-  var it=selectedId?findItem(selectedId):null;
+  lastMouse={x:e.clientX,y:e.clientY};
   var panWanted0 = spaceDown||e.button===1||e.button===2;
+  if (tool==='note'&&!panWanted0&&e.button===0){
+    $('note-ghost').style.display='none';
+    setTool('select');
+    addNoteAt(w,'');
+    return;
+  }
+  var it=selectedId?findItem(selectedId):null;
   var hit=(it&&!panWanted0&&!isDrawTool())?handleHit(e,it):null;
   if (hit&&it){
     e.preventDefault(); /* no text selection / native drag from here */
@@ -1174,10 +1351,13 @@ stage.addEventListener('pointerdown',function(e){
     return;
   }
   var openBtn=e.target.closest('[data-open-link]');
-  if (openBtn){
+  if (openBtn&&!panWanted0){
     var li=findItem(openBtn.dataset.openLink);
-    if (li&&li.link) window.open(li.link,'_blank','noopener');
-    return;
+    if (li){ select(li.id);
+      gesture={mode:'open-link',id:li.id,start:{x:e.clientX,y:e.clientY},
+               rect:openBtn.getBoundingClientRect()};
+      return;
+    }
   }
   var itemEl=e.target.closest('.item');
   var panWanted = tool==='hand'||spaceDown||e.button===1||e.button===2;
@@ -1208,6 +1388,7 @@ stage.addEventListener('pointerdown',function(e){
       select(target.id);
       pushHistory();
       gesture={mode:'drag',id:target.id,start:w,moved:false,bbox0:bbox(target),
+               startClient:{x:e.clientX,y:e.clientY},
                snap:JSON.parse(JSON.stringify(target))};
       return;
     }
@@ -1238,13 +1419,16 @@ stage.addEventListener('pointermove',function(e){
   }
   var it=findItem(g.id);
   if (g.mode==='drag'&&it){
+    /* 数px未満はクリック扱い：付箋はそのまま編集に入れるよう動かさない */
+    if (!g.moved&&g.startClient&&
+        Math.hypot(e.clientX-g.startClient.x,e.clientY-g.startClient.y)<=5) return;
     var ddx=w.x-g.start.x, ddy=w.y-g.start.y;
     var go=gridOpts();
     if (go.snap&&g.bbox0){
       ddx=Math.round((g.bbox0.x+ddx)/go.spacing)*go.spacing-g.bbox0.x;
       ddy=Math.round((g.bbox0.y+ddy)/go.spacing)*go.spacing-g.bbox0.y;
     }
-    if (Math.abs(ddx)+Math.abs(ddy)>0.5) g.moved=true;
+    g.moved=true;
     restoreItem(it,g.snap); moveItem(it,ddx,ddy);
     refreshEl(it); return;
   }
@@ -1313,6 +1497,7 @@ function resizeItem(it,g,w,free){
                  nh=Math.max(go2.spacing,Math.round(nh/go2.spacing)*go2.spacing); }
   var nc={x:tl.x+(nw/2)*cos-(nh/2)*sin, y:tl.y+(nw/2)*sin+(nh/2)*cos};
   it.w=nw; it.h=nh; it.x=nc.x-nw/2; it.y=nc.y-nh/2;
+  if (it.type==='note') it.autoH=false; /* 手動サイズを尊重する */
 }
 function eraseAt(w,g){
   var r=15/view.k, changed=false, out=[];
@@ -1366,7 +1551,20 @@ function endGesture(e){
     scheduleSave(); return;
   }
   if (g.mode==='pinch'){ scheduleSave(); render(); return; }
-  if (g.mode==='drag'&&!g.moved){ undoStack.pop(); updateUndoBtns(); return; }
+  if (g.mode==='open-link'){
+    var li2=findItem(g.id), r=g.rect;
+    var inside=r&&e.clientX>=r.left-6&&e.clientX<=r.right+6&&
+               e.clientY>=r.top-6&&e.clientY<=r.bottom+6;
+    if (inside&&li2&&li2.link) window.open(li2.link,'_blank','noopener');
+    return;
+  }
+  if (g.mode==='drag'&&!g.moved){
+    undoStack.pop(); updateUndoBtns();
+    var dit=findItem(g.id);
+    if (dit&&dit.type==='note'&&tool==='select')
+      startEdit(dit,caretIndexAt(e.clientX,e.clientY,dit));
+    return;
+  }
   if ((g.mode==='draw'||g.mode==='shape')){
     var it=findItem(g.id);
     var b=it?bbox(it):null;
@@ -1380,13 +1578,31 @@ function endGesture(e){
 }
 stage.addEventListener('pointerup',endGesture);
 stage.addEventListener('pointercancel',endGesture);
-stage.addEventListener('dblclick',function(e){
-  var itemEl=e.target.closest('.item');
-  if (itemEl){
-    var it=findItem(itemEl.dataset.id);
-    if (it&&it.type==='note'){ startEdit(it); return; }
-    if (it){ select(it.id); return; }
+function itemAtWorld(w){
+  var arr=items();
+  for (var i=arr.length-1;i>=0;i--){
+    var it=arr[i], b=bbox(it);
+    if (it.type==='stroke'){
+      for (var j=0;j<it.pts.length-1;j++)
+        if (distToSeg(w,it.pts[j],it.pts[j+1])<12/view.k+4) return it;
+      continue;
+    }
+    if (it.type==='shape'&&(it.kind==='line'||it.kind==='arrow')){
+      if (distToSeg(w,[it.x1,it.y1],[it.x2,it.y2])<12/view.k+4) return it;
+      continue;
+    }
+    var rot=-(b.rot||0)*Math.PI/180;
+    var c={x:b.x+b.w/2,y:b.y+b.h/2};
+    var lx=(w.x-c.x)*Math.cos(rot)-(w.y-c.y)*Math.sin(rot)+b.w/2;
+    var ly=(w.x-c.x)*Math.sin(rot)+(w.y-c.y)*Math.cos(rot)+b.h/2;
+    if (lx>=0&&lx<=b.w&&ly>=0&&ly<=b.h) return it;
   }
+  return null;
+}
+stage.addEventListener('dblclick',function(e){
+  var it=itemAtWorld(evtWorld(e));
+  if (it&&it.type==='note'){ startEdit(it,caretIndexAt(e.clientX,e.clientY,it)); return; }
+  if (it){ select(it.id); return; }
   if (tool==='select'||tool==='hand') addNoteAt(evtWorld(e),'');
 });
 var wheelRenderTimer=null;
@@ -1432,11 +1648,25 @@ function htmlImageSrc(html){
   var m=html.match(/<img[^>]+src=["']([^"']+)["']/i);
   return m?m[1].replace(/&amp;/g,'&'):null;
 }
+var lastPaste=null;
+function pastePoint(){
+  /* 直近のマウス位置（なければ画面中央）。連続貼り付けは少しずつずらす。 */
+  var base=lastMouse?{x:lastMouse.x,y:lastMouse.y}
+                    :{x:window.innerWidth/2,y:window.innerHeight/2};
+  base.x=window.innerWidth>320?clamp(base.x,150,window.innerWidth-150):base.x;
+  base.y=window.innerHeight>220?clamp(base.y,96,window.innerHeight-96):base.y;
+  var now=Date.now(), count=0;
+  if (lastPaste&&now-lastPaste.time<4000&&
+      Math.hypot(base.x-lastPaste.base.x,base.y-lastPaste.base.y)<8)
+    count=(lastPaste.count+1)%6;
+  lastPaste={base:base,count:count,time:now};
+  return screenToWorld(base.x+count*28,base.y+count*28);
+}
 document.addEventListener('paste',function(e){
   var t=e.target;
   if (t&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT')) return;
   var cd=e.clipboardData; if(!cd) return;
-  var p=viewportCenterWorld();
+  var p=pastePoint();
   var files=Array.prototype.filter.call(cd.files||[],function(f){return f.type.indexOf('image/')===0;});
   if (files.length){ e.preventDefault(); addImageFiles(files,p); return; }
   var imgSrc=htmlImageSrc(cd.getData('text/html'));
@@ -1778,9 +2008,11 @@ function showHelp(){
     ['V / H','選択 / 移動'],
     ['P / E','ペン / 消しゴム'],
     ['L / A / R / O','直線 / 矢印 / 四角 / 丸'],
-    ['N','付箋を追加'],
-    ['付箋を選択','下のバーで色を変更'],
-    ['ダブルクリック','付箋を追加・編集'],
+    ['N','付箋ツール（クリックした場所に配置）'],
+    ['付箋をクリック','そのまま編集（ドラッグで移動）'],
+    ['付箋を選択','付箋の上のバーで色を変更'],
+    ['ダブルクリック','空き地に付箋を追加 / 付箋を編集'],
+    ['編集中','外側クリック・Ctrl+Enterで完了、Escで取消'],
     ['ホイール / ピンチ','ズーム'],
     ['Space+ドラッグ','画面を移動'],
     ['Ctrl+Z / Ctrl+Shift+Z','元に戻す / やり直す'],
@@ -1875,9 +2107,16 @@ document.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
   var toolKeys={v:'select',h:'hand',p:'pen',e:'eraser',l:'line',a:'arrow',r:'rect',o:'ellipse'};
   if (toolKeys[k]){ setTool(toolKeys[k]); return; }
-  if (k==='n'){ addNoteAt(viewportCenterWorld(),''); return; }
+  if (k==='n'){ setTool('note'); return; }
   if (e.key==='Delete'||e.key==='Backspace'){ deleteSelected(); return; }
-  if (e.key==='Escape'){ select(null); closeMenus(); return; }
+  if (e.key==='Escape'){
+    if (tool==='note'){ setTool('select'); return; }
+    select(null); closeMenus(); return;
+  }
+  if ((e.key==='Enter'||e.key==='F2')&&selectedId){
+    var selIt=findItem(selectedId);
+    if (selIt&&selIt.type==='note'){ e.preventDefault(); startEdit(selIt); return; }
+  }
   if (e.key==='['){ reorder(-1); return; }
   if (e.key===']'){ reorder(1); return; }
   if (k==='f'){ fitView(); return; }
