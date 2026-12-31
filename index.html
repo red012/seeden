@@ -13,7 +13,7 @@
   color-scheme:only light;
   --bg:#f4f7f1; --bg2:#e9f0e4; --ink:#13251a; --sub:#43584a; --line:#cfdcc9;
   --card:#fbfdf8; --accent:#58a51c; --accent-ink:#3d7a0f; --accent2:#9be15d; --deep:#07251a; --deep2:#0b3a28;
-  --glass:rgba(9,46,32,.72); --glass-line:rgba(190,242,160,.28);
+  --glass:rgba(10,58,40,.92); --glass-line:rgba(190,242,160,.28);
   --shadow:0 24px 60px rgba(10,50,32,.16);
 }
 *{box-sizing:border-box}
@@ -27,8 +27,7 @@ a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
 
 /* header */
-header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
-  background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:18px;min-height:60px}
 .wordmark{font-weight:700;letter-spacing:.34em;font-size:15px;text-decoration:none}
 .wordmark i{font-style:normal;color:var(--accent-ink)}
@@ -38,9 +37,9 @@ nav a:hover{color:var(--ink);background:var(--bg2)}
 
 /* hero */
 .hero{position:relative;overflow:hidden;background:
-  radial-gradient(900px 480px at 85% -10%,rgba(155,225,93,.28),transparent 60%),
-  radial-gradient(700px 520px at -10% 110%,rgba(46,160,110,.35),transparent 60%),
-  linear-gradient(160deg,var(--deep2),var(--deep) 62%,#04170f);
+  radial-gradient(900px 480px at 85% -10%,rgba(155,225,93,.34),transparent 60%),
+  radial-gradient(700px 520px at -10% 110%,rgba(46,160,110,.42),transparent 60%),
+  linear-gradient(160deg,#14603f,var(--deep2) 58%,#0a3d29);
   color:#eef7e9}
 .hero::before{content:"";position:absolute;inset:0;
   background-image:radial-gradient(rgba(200,245,170,.16) 1px,transparent 1.4px);
@@ -113,8 +112,8 @@ h2{font-size:clamp(24px,3.4vw,32px);line-height:1.4;margin:0 0 10px;letter-spaci
 .step p{margin:0;color:var(--sub);font-size:14.5px}
 
 .closing{margin:88px 0 0;border-radius:26px;overflow:hidden;position:relative;text-align:center;color:#eef7e9;
-  background:radial-gradient(640px 340px at 50% -30%,rgba(155,225,93,.32),transparent 62%),
-  linear-gradient(160deg,var(--deep2),var(--deep) 70%);padding:64px 24px}
+  background:radial-gradient(640px 340px at 50% -30%,rgba(155,225,93,.38),transparent 62%),
+  linear-gradient(160deg,#14603f,var(--deep2) 62%,#0a3d29);padding:64px 24px}
 .closing img{width:min(360px,72vw);height:auto}
 .closing p{color:#c4dcc0;margin:22px auto 30px;max-width:520px}
 footer{padding:44px 0 56px;background:var(--bg);color:var(--sub);font-size:13.5px}
@@ -137,6 +136,13 @@ footer{padding:44px 0 56px;background:var(--bg);color:var(--sub);font-size:13.5p
   .flow{grid-template-columns:1fr 1fr}
 }
 @media (max-width:460px){.flow{grid-template-columns:1fr}}
+/* 白固定: OSやシェルがダークでも配色は変えない */
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:only light;
+    --bg:#f4f7f1; --bg2:#e9f0e4; --ink:#13251a; --sub:#43584a; --line:#cfdcc9;
+    --card:#fbfdf8; --accent:#58a51c; --accent-ink:#3d7a0f; --accent2:#9be15d}
+  html,body,header,section,footer{background-color:#f4f7f1}
+}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition:none!important}
