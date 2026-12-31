@@ -107,6 +107,7 @@ h2{font-size:clamp(24px,3.4vw,32px);line-height:1.4;margin:0 0 10px;letter-spaci
 .feat h3{margin:0;font-size:19px}
 .feat p{margin:0;color:var(--sub)}
 .feat p b{color:var(--ink);font-weight:600}
+.feat .subnote{display:block;margin-top:8px;font-size:13px;line-height:1.65;color:#5b6f60}
 
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 22px;position:relative}
@@ -242,7 +243,7 @@ footer::before{content:"";position:absolute;inset:0;
       </article>
       <article>
         <span class="num">05</span><h3>残す</h3>
-        <p>作業は<b>自動で保存</b>されます。仕上がりは<b>PNG</b>で書き出し、ボード全体は<b>JSON</b>でバックアップできます。</p>
+        <p>作業は<b>このブラウザ内に自動で保存</b>されます。仕上がりは<b>PNG</b>、ボード全体は<b>JSON</b>で書き出せます。<span class="subnote">ブラウザや端末が変わると保存内容は引き継がれません。移行やバックアップにはJSON書き出しをご利用ください。また、URL経由で配置した外部画像は、制限によりPNGに含まれない場合があります。</span></p>
       </article>
     </div>
   </div>
